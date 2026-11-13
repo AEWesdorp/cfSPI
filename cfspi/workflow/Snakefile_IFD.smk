@@ -158,17 +158,21 @@ rule b_unique_nubeam:
         runtime = 360,
         disk    = 12000,
     log:
-        log=opj(OUTDIR,"log/b_unique_nubeam/{sample_name}.log"),
+        log = opj(OUTDIR, "log/b_unique_nubeam/{sample_name}.log"),
     shell:
         """
         {PIPELINE_DIR}/resources/nubeam-dedup \
-            -i1 {input.R1_raw} \
-            -i2 {input.R2_raw} \
-            -o1 {output.R1_nubeam} \
-            -o2 {output.R2_nubeam} -s 1 -r 0 2>&1 > {log.log};
+            --in1 {input.R1_raw} \
+            --in2 {input.R2_raw} \
+            --out1 {output.R1_nubeam} \
+            --out2 {output.R2_nubeam} \
+            --gz 3 \
+            --strand 1 \
+            --remove 0 \
+            2>&1 > {log.log};
 
-        echo $(zcat {output.R1_nubeam}| wc -l )/4 | bc > '{output.stats_R1}';
-        echo $(zcat {output.R2_nubeam}| wc -l )/4 | bc > '{output.stats_R2}';
+        zgrep -c '^@' {output.R1_nubeam} > {output.stats_R1};
+        zgrep -c '^@' {output.R2_nubeam} > {output.stats_R2};
         """
 
 rule c_fastp:
