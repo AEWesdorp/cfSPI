@@ -324,7 +324,6 @@ rule f_host_mapping:
         R1_truncated = rules.d_adapter_removal.output.R1_truncated,
         R2_truncated = rules.d_adapter_removal.output.R2_truncated,
     output:
-        host_sam = temp(opj(OUTDIR, 'results/tmp/{sample_name}.host.sam')),
         host_bam = opj(OUTDIR, 'results/host_mapping/{sample_name}.host.sort.bam'),
         host_unmpd_r1 = opj(OUTDIR, 'results/host_mapping/{sample_name}.host.unmapped.R1.fq'),
         host_unmpd_r2 = opj(OUTDIR, 'results/host_mapping/{sample_name}.host.unmapped.R2.fq'),
@@ -342,22 +341,20 @@ rule f_host_mapping:
     conda:
         "envs/mapping.yaml"
     resources:
-        mem_mb_per_cpu = 4000,
+        mem_mb_per_cpu = 8000,
         runtime        = 2400,
         disk_mb        = 20000,
     shell:
         """
         bowtie2 \
-            -p {threads} \
+            -p $(( {threads} - $(( {threads} / 4 )) )) \
             -x {params.reference} \
             -1 {input.R1_truncated} \
-            -2 {input.R2_truncated} > {output.host_sam};
-
-        samtools sort \
-            --threads {threads} \
-            -m 3500M \
-            -o {output.host_bam} \
-            {output.host_sam};
+            -2 {input.R2_truncated} \
+        | samtools sort \
+            --threads $(( {threads} / 4 )) \
+            -m 4000M \
+            -o {output.host_bam};
 
         samtools bam2fq \
             -f 12 \
